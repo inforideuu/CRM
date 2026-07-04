@@ -1,0 +1,125 @@
+================================================================================
+          ZENELAIT CRM: SUBSCRIPTION PLANS & AI FEATURES REFERENCE GUIDE
+================================================================================
+
+This document provides a crystal-clear explanation of the feature restrictions, 
+modular settings, and specialized AI features across the subscription plan tiers
+(Basic, Premium, Enterprise) for all industries in Zenelait CRM.
+
+
+
+
+
+--------------------------------------------------------------------------------
+2. AI FEATURES BY INDUSTRY: HOW THEY WORK & THEIR USE CASES
+--------------------------------------------------------------------------------
+
+================================================================================
+A. TRAVEL CRM (TRAVEL AGENCIES)
+================================================================================
+
+1. AI Destination & Package Matcher (PREMIUM / ENTERPRISE)
+   - How it Works: Analyzes traveler details (group size, adults/kids ratio, budget, 
+     dates) and cross-references historical won packages to identify high-affinity options.
+   - Use Case: A travel agent selects a family lead looking for an international getaway 
+     on a budget. The tool recommends the "Dubai Family Getaway" package because it matches 
+     their price threshold and traveler profile, saving hours of manual package filtering.
+
+2. AI Visa Approval Success Predictor (PREMIUM / ENTERPRISE)
+   - How it Works: Checks the traveler's passport details, history, and uploaded checklists 
+     against current visa guidelines to estimate approval success probability.
+   - Use Case: Highlights missing documents or high-risk details prior to filing a visa application.
+     Ensures high success rates by letting agents fix document gaps before submitting to consulate.
+
+3. AI Personalized Tour Cost Estimator (ENTERPRISE ONLY)
+   - How it Works: Leverages flight cost variables, hotel seasons, transfers, and local 
+     vendor pricing indexes to estimate custom tour packages prices.
+   - Use Case: Solves the manual effort of requesting vendor rates. Enables the manager to 
+     instantly quote a traveler a precise estimated rate with a guaranteed profit margin.
+
+================================================================================
+B. EDUCATION CRM (SCHOOLS & COLLEGES / TRAINING INSTITUTES)
+================================================================================
+
+1. AI Enrollment Predictor (PREMIUM / ENTERPRISE)
+   - How it Works: Processes student profiles (qualification, background, city, source) and 
+     estimates the likelihood of final registration.
+   - Use Case: Helps Admission Counselors prioritize high-probability leads, focusing 
+     time on students who are most likely to register.
+
+2. AI Course Path Suggester (PREMIUM / ENTERPRISE)
+   - How it Works: Matches student academic history, career objectives, and location with 
+     available curricula to suggest study tracks.
+   - Use Case: Enables admissions staff to function as academic advisors, pitching the 
+     ideal programs (e.g., Computer Science with AI electives) based on student goals.
+
+3. AI Attendance & Dropout Risk Watch (ENTERPRISE ONLY)
+   - How it Works: Scans student logins, attendance percentages, and test results to flag 
+     potential dropouts.
+   - Use Case: Automatically alerts the Registrar when a student's risk profile spikes. 
+     Allows the administration to schedule proactive counseling interventions.
+
+================================================================================
+C. HEALTHCARE CRM (HOSPITALS & CLINICS)
+================================================================================
+
+1. AI Diagnosis Helper & Clinic Summary (PREMIUM / ENTERPRISE)
+   - How it Works: Analyzes primary symptoms and historic medical logs to suggest 
+     appropriate clinical departments and care pathways.
+   - Use Case: Speeds up front desk check-in. The clerk enters symptoms (e.g., chest discomfort) 
+     and the tool recommends an immediate referral to Cardiology, ensuring patient safety.
+
+2. AI Patient Attendance & No-Show Predictor (PREMIUM / ENTERPRISE)
+   - How it Works: Looks at historical attendance, appointments timing, and distance to 
+     estimate cancellation or no-show probability.
+   - Use Case: Enables clinic managers to overbook slot capacities efficiently or send 
+     automated SMS reminders to high-risk appointment slots.
+
+3. AI Smart Billing & Coding Assistant (ENTERPRISE ONLY)
+   - How it Works: Maps symptoms and clinical notes to ICD-10 diagnostic codes to auto-verify 
+     hospital bills and flag compliance discrepancies.
+   - Use Case: Eliminates billing audits by ensuring codes match treatments perfectly 
+     before final invoice generation.
+
+================================================================================
+D. REAL ESTATE CRM
+================================================================================
+
+1. AI Property Value Estimator (PREMIUM / ENTERPRISE)
+   - How it Works: Processes unit sizes, building configurations, location indexes, and 
+     current market rates to calculate real-time property values.
+   - Use Case: Helps property consultants give instant valuations to prospective sellers 
+     or buyers during property listings setup.
+
+2. AI Property Listing Matcher (PREMIUM / ENTERPRISE)
+   - How it Works: Auto-matches lead criteria (budget, location, amenities, purpose) with 
+     active property listings.
+   - Use Case: Speeds up buyer matching. Agents can instantly pitch the top 3 compatible 
+     properties, shortening the sales cycle.
+
+3. AI Lead Engagement Plan & Smart Sequence (ENTERPRISE ONLY)
+   - How it Works: Constructs customized outreach schedules based on property interest types.
+   - Use Case: Automatically schedules follow-up cadences (calls, WhatsApp brochures, 
+     site visits) to nurture leads without manual task creation.
+
+================================================================================
+E. B2B SOFTWARE CRM (SOFTWARE COMPANIES)
+================================================================================
+
+1. AI Deal Win Probability (ENTERPRISE)
+   - How it Works: Evaluates business size, interactions, and contract values to predict 
+     deal closing rates.
+   - Use Case: Helps sales executives focus on high-value, high-probability deals to hit 
+     monthly revenue targets.
+
+2. AI Follow-Up Pitch Writer (ENTERPRISE)
+   - How it Works: Generates customized follow-up sales messages based on product interest.
+   - Use Case: Saves writing time. Salespeople can generate and copy-paste personalized email 
+     follow-ups directly to clients.
+
+3. AI Account Revenue Forecast & Expansion Insights (ENTERPRISE ONLY)
+   - How it Works: Scans customer accounts history to project lifetime value (LTV) and 
+     suggest cross-sell additions.
+   - Use Case: Identifies accounts prime for upgrades (e.g. suggesting workflow automation 
+     modules), maximizing customer lifetime value.
+================================================================================

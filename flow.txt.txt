@@ -1,0 +1,200 @@
+Super Admin
+↓
+Creates CRM Platform
+
+Company Admin
+↓
+Adds Employees
+
+Sales Executive
+↓
+Converts Lead to Customer
+
+Support Executive
+↓
+Handles Customer Problems
+
+Manager
+↓
+Monitors Everything
+
+
+
+
+company admin 
+
+Manages Own Company
+↓
+Configures Company Settings
+↓
+Selects Industry Profile
+↓
+Adds Employees
+↓
+Assigns Roles
+↓
+Creates Automation Rules
+↓
+Monitors Subscription & Licenses
+
+
+
+sales executive
+
+Receives Leads
+↓
+Contacts Prospects
+↓
+Qualifies Leads
+↓
+Schedules Demo
+↓
+Sends Quotation
+↓
+Negotiates Deal
+↓
+Receives Payment
+↓
+Converts Lead to Customer
+
+
+
+support executive
+
+Receives Support Tickets
+↓
+Reviews Customer Issue
+↓
+Checks Customer History
+↓
+Troubleshoots Problem
+↓
+Provides Solution
+↓
+Resolves Ticket
+↓
+Ensures Customer Satisfaction
+
+
+manager
+
+Monitors Sales Team
+↓
+Tracks Lead Conversion
+↓
+Reviews Team Performance
+↓
+Monitors Support Team
+↓
+Checks Customer Health
+↓
+Analyzes Churn Risk
+↓
+Improves Business Performance
+
+
+
+
+school CRM
+| Module                 | Company Admin | Manager | Registrar | Class Faculty |
+| ---------------------- | ------------- | ------- | --------- | ------------- |
+| Student Leads          | ✅             | ✅       | View      | ❌             |
+| Admissions Hub         | ✅             | ✅       | ✅         | ❌             |
+| Course Catalog         | ✅             | ✅       | View      | View          |
+| Batch Management       | ✅             | ✅       | View      | View          |
+| Student Follow-Ups     | ✅             | ✅       | ❌         | ❌             |
+| Fees Tracking          | ✅             | View    | ✅         | ❌             |
+| Parent Contacts        | ✅             | View    | ✅         | View          |
+| Attendance Register    | ✅             | View    | View      | ✅             |
+| Student Communications | ✅             | ✅       | ✅         | ✅             |
+| Certificate Manager    | ✅             | View    | ✅         | ❌             |
+| Settings & Logs        | ✅             | ❌       | ❌         | ❌             |
+
+
+
+hospital CRM
+
+| Process              | Hospital Admin | Front Desk | Doctor  | CMO    | Medical Coordinator |
+| -------------------- | -------------- | ---------- | ------- | ------ | ------------------- |
+| Staff Management     | ✅              | ❌          | ❌       | ❌      | ❌                   |
+| Patient Registration | ❌              | ✅          | ❌       | ❌      | ❌                   |
+| Appointment Booking  | ❌              | ✅          | ❌       | ❌      | ❌                   |
+| Patient Check-In     | ❌              | ✅          | ❌       | ❌      | ❌                   |
+| Consultation         | ❌              | ❌          | ✅       | ❌      | ❌                   |
+| Diagnosis            | ❌              | ❌          | ✅       | ❌      | ❌                   |
+| Prescription         | ❌              | ❌          | ✅       | ❌      | ❌                   |
+| Medical Record       | ❌              | ❌          | ✅       | Review | ✅ Coordinate        |
+| Treatment Approval   | ❌              | ❌          | ❌       | ✅      | ❌                   |
+| Billing              | ❌              | ❌          | ❌       | ❌      | ✅                   |
+| Payment Collection   | ❌              | ✅          | ❌       | ❌      | ❌                   |
+| Follow-Up Scheduling | ❌              | ❌          | ✅       | ❌      | ✅ Coordinate        |
+| Reports & Analytics  | ✅              | Limited    | Limited | ✅      | Limited             |
+
+
+
+
+	software companies CRM
+| Responsibility             | Company Admin | Sales Manager | Sales Executive | Customer Success Executive | Finance Executive |
+| -------------------------- | :-----------: | :-----------: | :-------------: | :------------------------: | :---------------: |
+| Dashboard & Reports        |       ✅       |       ✅       |      👁 Own     |           👁 Own           |     👁 Finance    |
+| Manage Staff & Roles       |       ✅       |       ❌       |        ❌        |              ❌             |         ❌         |
+| Manage Products & Services |       ✅       |       ❌       |        ❌        |              ❌             |         ❌         |
+| Create New Lead            |       ❌       |       ✅       |        ✅        |              ❌             |         ❌         |
+| Assign/Reassign Leads      |       ❌       |       ✅       |        ❌        |              ❌             |         ❌         |
+| Follow-up Leads            |       ❌       |   👁 Monitor  |        ✅        |              ❌             |         ❌         |
+| Schedule Meetings & Tasks  |       ❌       |       ✅       |        ✅        |              ✅             |         ❌         |
+| Manage Sales Pipeline      |       ❌       |       ✅       |        ✅        |              ❌             |         ❌         |
+| Request Quotation          |       ❌       |       ❌       |        ✅        |              ❌             |         ❌         |
+| Generate Quotation         |       ❌       |       ❌       |        ❌        |              ❌             |         ✅         |
+| Generate Invoice           |       ❌       |       ❌       |        ❌        |              ❌             |         ✅         |
+| Record Payment             |       ❌       |       ❌       |        ❌        |              ❌             |         ✅         |
+| Customer Directory         |     👁 All    |     👁 All    |   👁 Assigned   |              ✅             |     👁 Billing    |
+| Customer Onboarding        |       ❌       |       ❌       |        ❌        |              ✅             |         ❌         |
+| Support Ticket Management  |       ❌       |       ❌       |        ❌        |              ✅             |         ❌         |
+| Customer Renewals          |       ❌       |       ❌       |        ❌        |              ✅             |         ❌         |
+
+
+
+	Real Estate CRM
+| Responsibility           | Company Admin | Sales Manager | Property Consultant | Customer Relationship Executive | Accounts Executive |
+| ------------------------ | :-----------: | :-----------: | :-----------------: | :-----------------------------: | :----------------: |
+| Dashboard & Reports      |       ✅       |       ✅       |        👁 Own       |              👁 Own             |     👁 Finance     |
+| Manage Staff & Roles     |       ✅       |       ❌       |          ❌          |                ❌                |          ❌         |
+| Manage Property Listings |       ✅       |       ❌       |          ❌          |                ❌                |          ❌         |
+| Create New Lead          |       ❌       |       ✅       |          ✅          |                ❌                |          ❌         |
+| Assign/Reassign Leads    |       ❌       |       ✅       |          ❌          |                ❌                |          ❌         |
+| Lead Follow-up           |       ❌       |   👁 Monitor  |          ✅          |                ❌                |          ❌         |
+| Schedule Site Visits     |       ❌       |       ✅       |          ✅          |                ❌                |          ❌         |
+| Property Presentation    |       ❌       |       ❌       |          ✅          |                ❌                |          ❌         |
+| Manage Sales Pipeline    |       ❌       |       ✅       |          ✅          |                ❌                |          ❌         |
+| Booking Confirmation     |       ❌       |       ✅       |          ❌          |                ❌                |          ❌         |
+| Generate Booking Form    |       ❌       |       ❌       |          ❌          |                ❌                |          ✅         |
+| Generate Invoice         |       ❌       |       ❌       |          ❌          |                ❌                |          ✅         |
+| Record Payments          |       ❌       |       ❌       |          ❌          |                ❌                |          ✅         |
+| Customer Directory       |     👁 All    |     👁 All    |     👁 Assigned     |                ✅                |     👁 Billing     |
+| Customer Handover        |       ❌       |       ❌       |          ❌          |                ✅                |          ❌         |
+| Customer Support         |       ❌       |       ❌       |          ❌          |                ✅                |          ❌         |
+| Reports                  |       ✅       |       ✅       |        👁 Own       |              👁 Own             |     👁 Finance     |
+
+
+
+
+
+		Travel Agency
+| Module              | Company Admin | Tour Manager |    Travel Agent   |   Booking Support  |
+| ------------------- | :-----------: | :----------: | :---------------: | :----------------: |
+| Dashboard           |       ✅       |       ✅      |         ✅         |          ✅         |
+| Travel Leads        |       👀      |   ✅ Assign   | ✅ Create & Manage |         👀         |
+| Customers           |       ✅       |      👀      |         ✅         |         👀         |
+| Tour Packages       |    ✅ Manage   |      👀      |         👀        |         👀         |
+| Booking Management  |       👀      |      👀      |         👀        |          ✅         |
+| Flight Reservations |       👀      |      👀      |         ❌         |          ✅         |
+| Hotel Reservations  |       👀      |      👀      |         ❌         |          ✅         |
+| Visa Assistance     |       👀      |      👀      |         ❌         |          ✅         |
+| Travel Documents    |       👀      |      👀      |  Upload if needed |      ✅ Verify      |
+| Travel Itineraries  |       👀      |      👀      |         👀        |      ✅ Create      |
+| Customer Follow-ups |       👀      |      👀      |         ✅         |          ❌         |
+| Communications      |       ✅       |      👀      |     ✅ Customer    | ✅ Customer/Vendors |
+| Task & Calendar     |       ✅       |       ✅      |         ✅         |          ✅         |
+
+
