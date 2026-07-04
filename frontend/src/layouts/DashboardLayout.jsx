@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Users, UserCheck, Layers, FileText, CreditCard,
   CheckSquare, MessageSquare, LifeBuoy, Zap, Settings as SettingsIcon,
   Sun, Moon, Bell, User, ShieldAlert, LogOut, ChevronRight,
-  Globe, Shield, Megaphone, Terminal, Video
+  Globe, Shield, Megaphone, Terminal, Video, Menu
 } from 'lucide-react';
 
 const DashboardLayout = ({ children }) => {
@@ -17,6 +17,7 @@ const DashboardLayout = ({ children }) => {
   } = useApp();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const getIndustryModules = (industryName) => {
     let modulesList = [];
@@ -361,8 +362,25 @@ const DashboardLayout = ({ children }) => {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
+      {/* Mobile Drawer Backdrop */}
+      {isMobileMenuOpen && (
+        <div 
+          onClick={() => setIsMobileMenuOpen(false)}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(15, 23, 42, 0.4)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 999
+          }}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="glass-panel" style={{
+      <aside className={`glass-panel sidebar-aside ${isMobileMenuOpen ? 'open' : ''}`} style={{
         width: 'var(--sidebar-width)',
         position: 'fixed',
         top: '16px',
@@ -410,7 +428,10 @@ const DashboardLayout = ({ children }) => {
             return (
               <button
                 key={item.moduleKey || item.id}
-                onClick={() => setCurrentTab(item.id)}
+                onClick={() => {
+                  setCurrentTab(item.id);
+                  setIsMobileMenuOpen(false);
+                }}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -460,7 +481,7 @@ const DashboardLayout = ({ children }) => {
       </aside>
 
       {/* Main Container */}
-      <div style={{
+      <div className="main-content-container" style={{
         marginLeft: 'calc(var(--sidebar-width) + 32px)',
         flex: 1,
         minWidth: 0,
@@ -480,7 +501,23 @@ const DashboardLayout = ({ children }) => {
           zIndex: 40
         }}>
           {/* Header Left (Tab Title) */}
-          <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="mobile-toggle-btn"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--text-primary)',
+                cursor: 'pointer',
+                display: 'none',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '4px',
+              }}
+            >
+              <Menu size={24} />
+            </button>
             <h1 style={{ fontSize: '1.25rem', color: 'var(--text-primary)' }}>
               {(() => {
                 const activeItem = visibleMenuItems.find(item => item.id === currentTab);
