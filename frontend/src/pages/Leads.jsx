@@ -30,7 +30,7 @@ const Leads = () => {
   const isHospitals = company?.industry === 'Hospitals';
   const isRealEstate = company?.industry === 'Real Estate';
   const isTravel = company?.industry === 'Travel Agencies' || company?.industry === 'Travel Agency' || industryProfile === 'travel';
-  const isReadOnly = isSchools && (activeRole === 'SUPER_ADMIN' || activeRole === 'COMPANY_ADMIN' || activeRole === 'SUPPORT_EXECUTIVE');
+  const isReadOnly = (activeRole !== 'SUPER_ADMIN' && activeRole !== 'COMPANY_ADMIN') && (isSchools && (activeRole === 'SUPPORT_EXECUTIVE'));
   const canAddLead = isRealEstate 
     ? (activeRole === 'MANAGER' || activeRole === 'SALES_EXECUTIVE' || activeRole === 'COMPANY_ADMIN' || activeRole === 'SUPER_ADMIN') 
     : isTravel
@@ -79,9 +79,6 @@ const Leads = () => {
 
   // Modal states
   const [showAddModal, setShowAddModal] = useState(false);
-  const [selectedLeadForAI, setSelectedLeadForAI] = useState(null);
-  const [aiInsightsData, setAiInsightsData] = useState({});
-  const [aiLoading, setAiLoading] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [isCustomProductInterestAdd, setIsCustomProductInterestAdd] = useState(false);
   const [isCustomProductInterestEdit, setIsCustomProductInterestEdit] = useState(false);
@@ -230,46 +227,7 @@ const Leads = () => {
   const [wfMedCharges, setWfMedCharges] = useState(0);
   const [wfDiscount, setWfDiscount] = useState(0);
 
-  useEffect(() => {
-    const fetchAIInsights = async () => {
-      if (!selectedLeadForAI) return;
-      let activePlan = company?.subscription_plan || 'BASIC';
-      activePlan = activePlan.toUpperCase();
-      if (activePlan.includes('BASIC') || activePlan === 'P2') activePlan = 'BASIC';
-      else if (activePlan.includes('PREMIUM') || activePlan.includes('PROFESSIONAL') || activePlan === 'P3') activePlan = 'PREMIUM';
-      else if (activePlan.includes('TRIAL') || activePlan === 'P1') activePlan = 'TRIAL';
-      else if (activePlan.includes('ENTERPRISE') || activePlan === 'P4') activePlan = 'ENTERPRISE';
 
-      if (activePlan !== 'ENTERPRISE' && activePlan !== 'PREMIUM') return;
-
-      setAiLoading(true);
-      try {
-        let keys = [];
-        if (isSchools) keys = ['enrollment', 'course', 'dropout'];
-        else if (isHospitals) keys = ['diagnosis', 'noshow', 'billing'];
-        else if (isRealEstate) keys = ['valuation', 'matcher', 'engagement'];
-        else if (isTravel) keys = ['matcher', 'visa', 'cost'];
-        else keys = ['win', 'pitch', 'forecast'];
-
-        const isSoftware = !isSchools && !isHospitals && !isRealEstate && !isTravel;
-        const data = {};
-        for (const k of keys) {
-          const isLocked = (k === keys[2] && activePlan !== 'ENTERPRISE') ||
-                           (isSoftware && activePlan !== 'ENTERPRISE');
-          if (!isLocked) {
-            const res = await apiService.getAIInsights(selectedLeadForAI.id, k);
-            data[k] = res.output;
-          }
-        }
-        setAiInsightsData(data);
-      } catch (err) {
-        console.error("Failed to load AI insights", err);
-      } finally {
-        setAiLoading(false);
-      }
-    };
-    fetchAIInsights();
-  }, [selectedLeadForAI, company]);
 
   useEffect(() => {
     if (selectedLeadForWorkflow) {
@@ -1003,6 +961,7 @@ const Leads = () => {
         // Step 11: Complete Enrollment
         if (nextStatus === 'ENROLLED') {
           updatedData.student_status = 'ENROLLED';
+          updatedData.status = 'WON';
         }
       }
 
@@ -1474,15 +1433,7 @@ const Leads = () => {
                 </td>
                 <td style={{ padding: '16px 20px' }}>
                   <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                    {hasAIFeatures && (
-                      <button
-                        onClick={() => setSelectedLeadForAI(lead)}
-                        style={{ background: 'transparent', border: 'none', color: '#c084fc', cursor: 'pointer' }}
-                        title="AI Insights Power Hub"
-                      >
-                        <Zap size={16} />
-                      </button>
-                    )}
+
                     <button
                       onClick={() => setSelectedLeadForWorkflow(lead)}
                       style={{ background: 'transparent', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer' }}
@@ -2520,9 +2471,20 @@ const Leads = () => {
             <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-color)', borderRadius: '16px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Current Stage:</span>
-                <span className={`badge badge-${selectedLeadForWorkflow.status.toLowerCase().replace('_', '')}`} style={{ fontSize: '0.85rem', padding: '6px 14px' }}>
-                  {selectedLeadForWorkflow.status.replace('_', ' ')}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  {selectedLeadForWorkflow.status !== 'WON' && selectedLeadForWorkflow.status !== 'LOST' && selectedLeadForWorkflow.status !== 'ENROLLED' && (
+                    <button
+                      onClick={() => handleWorkflowAction('LOST')}
+                      className="btn-danger"
+                      style={{ padding: '4px 10px', fontSize: '0.75rem', borderRadius: '6px' }}
+                    >
+                      Mark Lead as Lost
+                    </button>
+                  )}
+                  <span className={`badge badge-${selectedLeadForWorkflow.status.toLowerCase().replace('_', '')}`} style={{ fontSize: '0.85rem', padding: '6px 14px' }}>
+                    {selectedLeadForWorkflow.status.replace('_', ' ')}
+                  </span>
+                </div>
               </div>
 
               {/* Action UI Component based on Step */}
@@ -5595,7 +5557,7 @@ const Leads = () => {
                   }
 
                   // 9. BATCH_ASSIGNED / ENROLLED - Step 9: Enrolled (Monitoring)
-                  if (selectedLeadForWorkflow.status === 'BATCH_ASSIGNED' || selectedLeadForWorkflow.status === 'ENROLLED') {
+                  if (selectedLeadForWorkflow.status === 'BATCH_ASSIGNED' || selectedLeadForWorkflow.status === 'ENROLLED' || selectedLeadForWorkflow.status === 'WON') {
                     return (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         <h4 style={{ fontWeight: 600, fontSize: '0.95rem' }}>Step 9: Enrolled (Monitoring)</h4>
@@ -5660,276 +5622,7 @@ const Leads = () => {
         document.body
       )}
 
-      {/* AI Insights Power Hub Modal */}
-      {selectedLeadForAI && createPortal(
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(8px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
-          padding: '20px'
-        }}>
-          <div className="glass-panel animate-fade-in" style={{
-            width: '100%', maxWidth: '640px', background: 'var(--bg-card)',
-            border: '1px solid var(--border-color)', borderRadius: '20px',
-            boxShadow: '0 20px 40px rgba(0,0,0,0.25)', overflow: 'hidden'
-          }}>
-            {/* Modal Header */}
-            <div style={{
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              padding: '20px 24px', borderBottom: '1px solid var(--border-color)',
-              background: 'linear-gradient(90deg, rgba(139, 92, 246, 0.05), transparent)'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{
-                  width: '36px', height: '36px', borderRadius: '50%',
-                  background: 'rgba(139, 92, 246, 0.1)', display: 'flex',
-                  alignItems: 'center', justifyContent: 'center', color: 'var(--accent-primary)'
-                }}>
-                  <Zap size={18} />
-                </div>
-                <div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)' }}>AI Insights Power Hub</h3>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Lead Analysis: {selectedLeadForAI.name}</span>
-                </div>
-              </div>
-              <button
-                onClick={() => setSelectedLeadForAI(null)}
-                style={{
-                  background: 'transparent', border: 'none', color: 'var(--text-secondary)',
-                  fontSize: '1.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center'
-                }}
-              >
-                &times;
-              </button>
-            </div>
 
-            {/* Modal Body */}
-            <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '70vh', overflowY: 'auto' }}>
-              {(() => {
-                let activePlan = company?.subscription_plan || 'BASIC';
-                activePlan = activePlan.toUpperCase();
-                if (activePlan.includes('BASIC') || activePlan === 'P2') activePlan = 'BASIC';
-                else if (activePlan.includes('PREMIUM') || activePlan.includes('PROFESSIONAL') || activePlan === 'P3') activePlan = 'PREMIUM';
-                else if (activePlan.includes('TRIAL') || activePlan === 'P1') activePlan = 'TRIAL';
-                else if (activePlan.includes('ENTERPRISE') || activePlan === 'P4') activePlan = 'ENTERPRISE';
-
-                const planFeatures = company?.subscription_plan_details?.features || {
-                  ai_features: activePlan === 'ENTERPRISE' ? 'AI Chatbot + All AI Features' : activePlan === 'PREMIUM' ? 'AI Chatbot Only' : 'No AI Features / Chatbots'
-                };
-
-                if (planFeatures.ai_features !== 'AI Chatbot + All AI Features') {
-                  return (
-                    <div style={{
-                      textAlign: 'center', padding: '30px 20px',
-                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px'
-                    }}>
-                      <div style={{
-                        width: '60px', height: '60px', borderRadius: '50%',
-                        background: 'rgba(239, 68, 68, 0.1)', display: 'flex',
-                        alignItems: 'center', justifyContent: 'center', color: 'var(--accent-danger)'
-                      }}>
-                        <AlertTriangle size={30} />
-                      </div>
-                      <div>
-                        <h4 style={{ fontSize: '1.05rem', fontWeight: 600, marginBottom: '8px' }}>AI Features Blocked</h4>
-                        <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', maxWidth: '380px', margin: '0 auto', lineHeight: '1.5' }}>
-                          AI Insights are only available on subscription plans configured with 'AI Chatbot + All AI Features'. Please ask your administrator to upgrade.
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => setSelectedLeadForAI(null)}
-                        className="btn-secondary"
-                        style={{ padding: '8px 24px', fontSize: '0.85rem' }}
-                      >
-                        Close
-                      </button>
-                    </div>
-                  );
-                }
-
-                const renderAIFeatures = () => {
-                  let features = [];
-                  
-                  if (isSchools) {
-                    features = [
-                      {
-                        title: "AI Enrollment Predictor",
-                        desc: "Forecasts the registration probability based on lead source, academic interest, and interaction velocity.",
-                        output: aiLoading ? 'Generating AI enrollment metrics...' : (aiInsightsData.enrollment || 'Not calculated'),
-                        tier: 'PREMIUM'
-                      },
-                      {
-                        title: "AI Course Path Suggester",
-                        desc: "Recommends optimal subjects and study tracks based on student profile and career targets.",
-                        output: aiLoading ? 'Generating career path recommendations...' : (aiInsightsData.course || 'Not calculated'),
-                        tier: 'PREMIUM'
-                      },
-                      {
-                        title: "AI Attendance & Dropout Risk Watch",
-                        desc: "Evaluates academic attendance history and interaction patterns to flag dropout risks before they happen.",
-                        output: aiLoading ? 'Calculating dropout risk watch limits...' : (aiInsightsData.dropout || 'Not calculated'),
-                        tier: 'ENTERPRISE'
-                      }
-                    ];
-                  } else if (isHospitals) {
-                    features = [
-                      {
-                        title: "AI Diagnosis Helper & Clinic Summary",
-                        desc: "Aggregates historical logs to summarize potential patient conditions and suggest medical departments.",
-                        output: aiLoading ? 'Analyzing medical symptoms logs...' : (aiInsightsData.diagnosis || 'Not calculated'),
-                        tier: 'PREMIUM'
-                      },
-                      {
-                        title: "AI Patient Attendance & No-Show Predictor",
-                        desc: "Analyzes appointment logs, timing, and travel distances to predict no-show probabilities.",
-                        output: aiLoading ? 'Calculating no-show probability factors...' : (aiInsightsData.noshow || 'Not calculated'),
-                        tier: 'PREMIUM'
-                      },
-                      {
-                        title: "AI Smart Billing & Coding Assistant",
-                        desc: "Matches symptoms and prescriptions to ICD-10 diagnostic codes to auto-verify billing codes.",
-                        output: aiLoading ? 'Evaluating diagnostic codes matches...' : (aiInsightsData.billing || 'Not calculated'),
-                        tier: 'ENTERPRISE'
-                      }
-                    ];
-                  } else if (isRealEstate) {
-                    features = [
-                      {
-                        title: "AI Property Value Estimator",
-                        desc: "Calculates current local market values using active locations, unit spaces, and market changes.",
-                        output: aiLoading ? 'Estimating market property values...' : (aiInsightsData.valuation || 'Not calculated'),
-                        tier: 'PREMIUM'
-                      },
-                      {
-                        title: "AI Property Listing Matcher",
-                        desc: "Auto-scans listings database to locate the top properties matching buyer configurations.",
-                        output: aiLoading ? 'Scans listings compatibility database...' : (aiInsightsData.matcher || 'Not calculated'),
-                        tier: 'PREMIUM'
-                      },
-                      {
-                        title: "AI Lead Engagement Plan & Smart Sequence",
-                        desc: "Constructs tailored outreach sequences and schedule intervals according to property purpose.",
-                        output: aiLoading ? 'Building smart outreach sequences...' : (aiInsightsData.engagement || 'Not calculated'),
-                        tier: 'ENTERPRISE'
-                      }
-                    ];
-                  } else if (isTravel) {
-                    features = [
-                      {
-                        title: "AI Destination & Package Matcher",
-                        desc: "Scans travel interests, passenger details, and budgets to highlight the ideal vacation package.",
-                        output: aiLoading ? 'Scanning travel interest packages...' : (aiInsightsData.matcher || 'Not calculated'),
-                        tier: 'PREMIUM'
-                      },
-                      {
-                        title: "AI Visa Approval Success Predictor",
-                        desc: "Analyzes traveler profile and uploaded checklist to estimate visa success probability.",
-                        output: aiLoading ? 'Evaluating visa approval credentials...' : (aiInsightsData.visa || 'Not calculated'),
-                        tier: 'PREMIUM'
-                      },
-                      {
-                        title: "AI Personalized Tour Cost Estimator",
-                        desc: "Analyzes group size, seasonal fluctuations, and flight indexes to estimate overall custom tour rates.",
-                        output: aiLoading ? 'Evaluating seasonal rates margins...' : (aiInsightsData.cost || 'Not calculated'),
-                        tier: 'ENTERPRISE'
-                      }
-                    ];
-                  } else {
-                    features = [
-                      {
-                        title: "AI Deal Win Probability",
-                        desc: "Analyzes company size, interactions, and industry template to estimate win conversion chances.",
-                        output: aiLoading ? 'Calculating opportunity win metrics...' : (aiInsightsData.win || 'Not calculated'),
-                        tier: 'ENTERPRISE'
-                      },
-                      {
-                        title: "AI Follow-Up Pitch Writer",
-                        desc: "Generates tailored sales copy based on product catalog and interest signals.",
-                        output: aiLoading ? 'Writing sales follow-up copy...' : (aiInsightsData.pitch || 'Not calculated'),
-                        tier: 'ENTERPRISE'
-                      },
-                      {
-                        title: "AI Account Revenue Forecast & Expansion Insights",
-                        desc: "Scans historical deals data to project potential client lifetime value and cross-sell ideas.",
-                        output: aiLoading ? 'Calculating account lifetime value trends...' : (aiInsightsData.forecast || 'Not calculated'),
-                        tier: 'ENTERPRISE'
-                      }
-                    ];
-                  }
-
-                  return (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                      {features.map((f, i) => {
-                        const isLocked = f.tier === 'ENTERPRISE' && activePlan !== 'ENTERPRISE';
-                        return (
-                          <div key={i} style={{
-                            padding: '16px', borderRadius: '12px',
-                            background: isLocked ? 'rgba(255,255,255,0.02)' : 'rgba(139, 92, 246, 0.04)',
-                            border: `1px solid ${isLocked ? 'var(--border-color)' : 'rgba(139, 92, 246, 0.15)'}`,
-                            position: 'relative', overflow: 'hidden'
-                          }}>
-                            {isLocked && (
-                              <div style={{
-                                position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                                background: 'var(--bg-card)', opacity: 0.95,
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                flexDirection: 'column', gap: '8px', zIndex: 10
-                              }}>
-                                <Zap size={20} style={{ color: 'var(--accent-primary)' }} />
-                                <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)' }}>Enterprise Plan Required</span>
-                                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Upgrade to unlock {f.title}</span>
-                              </div>
-                            )}
-
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                              <h4 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>{f.title}</h4>
-                              <span className="badge" style={{
-                                fontSize: '0.65rem',
-                                background: f.tier === 'ENTERPRISE' ? 'rgba(139, 92, 246, 0.1)' : 'rgba(59, 130, 246, 0.1)',
-                                color: f.tier === 'ENTERPRISE' ? 'var(--accent-primary)' : '#60a5fa'
-                              }}>{f.tier} FEATURE</span>
-                            </div>
-                            <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '12px', lineHeight: '1.4' }}>{f.desc}</p>
-                            
-                            {!isLocked && (
-                              <div style={{
-                                background: 'var(--bg-primary)', padding: '10px 12px',
-                                borderRadius: '8px', borderLeft: '3px solid var(--accent-primary)',
-                                fontSize: '0.78rem', fontFamily: 'monospace', color: 'var(--accent-primary)'
-                              }}>
-                                <strong>AI Recommendation:</strong><br />
-                                <span style={{ color: 'var(--text-primary)' }}>{f.output}</span>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                };
-
-                return renderAIFeatures();
-              })()}
-            </div>
-
-            {/* Modal Footer */}
-            <div style={{
-              padding: '16px 24px', borderTop: '1px solid var(--border-color)',
-              display: 'flex', justifyContent: 'flex-end', background: 'rgba(255,255,255,0.01)'
-            }}>
-              <button
-                onClick={() => setSelectedLeadForAI(null)}
-                className="btn-secondary"
-                style={{ padding: '8px 20px', fontSize: '0.85rem' }}
-              >
-                Dismiss Hub
-              </button>
-            </div>
-
-          </div>
-        </div>,
-        document.body
-      )}
 
     </div>
   );

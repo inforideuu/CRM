@@ -110,6 +110,8 @@ const Quotations = () => {
   const [examinationFee, setExaminationFee] = useState(0);
   const [otherFeeDetails, setOtherFeeDetails] = useState('');
   const [otherFeeValue, setOtherFeeValue] = useState(0);
+  const [subjects, setSubjects] = useState([]);
+  const [activeViewSubjectSyllabus, setActiveViewSubjectSyllabus] = useState(null);
 
   const [isCustomDept, setIsCustomDept] = useState(false);
   const [customDeptVal, setCustomDeptVal] = useState('');
@@ -124,6 +126,8 @@ const Quotations = () => {
   const [viewerRotate, setViewerRotate] = useState(0);
 
   const [loading, setLoading] = useState(true);
+  const [courseFilter, setCourseFilter] = useState('');
+  const [deptFilter, setDeptFilter] = useState('ALL');
 
   // Fetch data
   const fetchData = async () => {
@@ -401,6 +405,47 @@ const Quotations = () => {
     }
   };
 
+  const handleAddSubjectField = () => {
+    setSubjects([...subjects, { name: '', syllabus_photo: '' }]);
+  };
+
+  const handleSubjectNameChange = (index, val) => {
+    const updated = [...subjects];
+    updated[index].name = val;
+    setSubjects(updated);
+  };
+
+  const handleRemoveSubjectField = (index) => {
+    const updated = subjects.filter((_, i) => i !== index);
+    setSubjects(updated);
+  };
+
+  const handleSubjectSyllabusUpload = (index, file) => {
+    if (!file) return;
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+      alert("Unsupported format. Please upload JPG, JPEG, PNG, or WEBP.");
+      return;
+    }
+    if (file.size > 10485760) {
+      alert("File size exceeds 10 MB limit.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const updated = [...subjects];
+      updated[index].syllabus_photo = reader.result;
+      setSubjects(updated);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveSubjectSyllabus = (index) => {
+    const updated = [...subjects];
+    updated[index].syllabus_photo = '';
+    setSubjects(updated);
+  };
+
   // Course Catalog CRUD Logic
   const handleOpenCourseModal = (course = null) => {
     if (course) {
@@ -423,6 +468,15 @@ const Quotations = () => {
       setExaminationFee(Number(course.examinationFee || 0));
       setOtherFeeDetails(course.otherFeeDetails || '');
       setOtherFeeValue(Number(course.otherFeeValue || 0));
+      let loadedSubjects = [];
+      if (course.subjects) {
+        if (Array.isArray(course.subjects)) {
+          loadedSubjects = course.subjects;
+        } else if (typeof course.subjects === 'string') {
+          loadedSubjects = course.subjects.split(',').map(s => ({ name: s.trim(), syllabus_photo: '' }));
+        }
+      }
+      setSubjects(loadedSubjects);
 
       // Check for custom department/stream
       const stdDepts = ['General', 'Science', 'Commerce', 'Arts', 'Computer Science', 'Business Administration', 'Information Technology'];
@@ -472,6 +526,7 @@ const Quotations = () => {
       setExaminationFee(0);
       setOtherFeeDetails('');
       setOtherFeeValue(0);
+      setSubjects([]);
 
       setIsCustomDept(false);
       setCustomDeptVal('');
@@ -529,7 +584,8 @@ const Quotations = () => {
       admissionFee: Number(admissionFee),
       examinationFee: Number(examinationFee),
       otherFeeDetails,
-      otherFeeValue: Number(otherFeeValue)
+      otherFeeValue: Number(otherFeeValue),
+      subjects
     };
 
     try {
@@ -854,13 +910,63 @@ const Quotations = () => {
           )}
         </div>
 
+        {/* Filters Section */}
+        <div className="glass-panel" style={{ padding: '16px', display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ flex: 1, minWidth: '200px' }}>
+            <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: 600 }}>Filter by Course Name / Code</label>
+            <input 
+              type="text" 
+              placeholder="Search course..." 
+              value={courseFilter} 
+              onChange={(e) => setCourseFilter(e.target.value)} 
+              className="form-input" 
+              style={{ width: '100%' }} 
+            />
+          </div>
+          <div style={{ width: '200px' }}>
+            <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: 600 }}>Filter by Department</label>
+            <select 
+              value={deptFilter} 
+              onChange={(e) => setDeptFilter(e.target.value)} 
+              className="form-input" 
+              style={{ width: '100%' }}
+            >
+              <option value="ALL">All Departments</option>
+              {Array.from(new Set([
+                "General", "Science", "Commerce", "Arts", 
+                "Computer Science", "Business Administration", "Information Technology",
+                ...courses.map(c => c.department).filter(Boolean)
+              ])).map(dept => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
+            </select>
+          </div>
+          {(courseFilter || deptFilter !== 'ALL') && (
+            <button 
+              onClick={() => { setCourseFilter(''); setDeptFilter('ALL'); }} 
+              className="btn-secondary" 
+              style={{ marginTop: '22px', padding: '8px 16px', fontSize: '0.85rem' }}
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
+
         {/* Course Cards Grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px' }}>
           {loading ? (
             <p style={{ gridColumn: '1/-1', textAlign: 'center', padding: '40px' }}>Loading catalog...</p>
-          ) : courses.length === 0 ? (
-            <p style={{ gridColumn: '1/-1', textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>No items found.</p>
-          ) : courses.map(c => {
+          ) : courses.filter(c => {
+            const matchesCourse = !courseFilter || c.name.toLowerCase().includes(courseFilter.toLowerCase()) || (c.courseCode && c.courseCode.toLowerCase().includes(courseFilter.toLowerCase()));
+            const matchesDept = deptFilter === 'ALL' || c.department === deptFilter;
+            return matchesCourse && matchesDept;
+          }).length === 0 ? (
+            <p style={{ gridColumn: '1/-1', textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>No items found matching the filters.</p>
+          ) : courses.filter(c => {
+            const matchesCourse = !courseFilter || c.name.toLowerCase().includes(courseFilter.toLowerCase()) || (c.courseCode && c.courseCode.toLowerCase().includes(courseFilter.toLowerCase()));
+            const matchesDept = deptFilter === 'ALL' || c.department === deptFilter;
+            return matchesCourse && matchesDept;
+          }).map(c => {
             const filledSeats = c.intakeCapacity - c.availableSeats;
             const fillRatio = Math.round((filledSeats / c.intakeCapacity) * 100);
             return (
@@ -916,6 +1022,41 @@ const Quotations = () => {
                   <p style={{ fontWeight: 500, color: 'var(--text-secondary)', marginTop: '2px' }}>{c.eligibility}</p>
                 </div>
 
+                {c.subjects && Array.isArray(c.subjects) && c.subjects.length > 0 && (
+                  <div style={{ fontSize: '0.82rem', marginTop: '8px', borderTop: '1px dashed var(--border-color)', paddingTop: '8px' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>{isTraining ? 'Modules/Topics:' : 'Subjects/Modules:'}</span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}>
+                      {c.subjects.map((subj, idx) => (
+                        <div 
+                          key={idx} 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (subj.syllabus_photo) {
+                              setActiveViewSubjectSyllabus(subj);
+                            }
+                          }}
+                          style={{ 
+                            fontSize: '0.72rem', 
+                            background: subj.syllabus_photo ? 'rgba(16, 185, 129, 0.12)' : 'rgba(255, 255, 255, 0.05)', 
+                            color: subj.syllabus_photo ? 'var(--accent-success)' : 'var(--text-secondary)', 
+                            padding: '3px 8px', 
+                            borderRadius: '12px', 
+                            border: subj.syllabus_photo ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid var(--border-color)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            cursor: subj.syllabus_photo ? 'pointer' : 'default'
+                          }}
+                        >
+                          {subj.name}
+                          {subj.syllabus_photo && (
+                            <span style={{ fontSize: '0.7rem', marginLeft: '4px' }}>👁️</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
                     <span>{isTraining ? `Enrolled Trainees (${filledSeats}/${c.intakeCapacity})` : isSchools ? `Enrollments (${filledSeats}/${c.intakeCapacity})` : `Installs (${filledSeats}/${c.intakeCapacity})`}</span>
@@ -932,7 +1073,31 @@ const Quotations = () => {
 
         {/* Modal for Courses Catalog */}
         {showCourseModal && (
-          <div style={{ position: 'sticky', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', overflowY: 'auto' }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', overflowY: 'auto' }}>
+            {activeViewSubjectSyllabus && (
+              <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.98)', backdropFilter: 'blur(8px)', zIndex: 200000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+                <div style={{ position: 'relative', maxWidth: '90%', maxHeight: '80%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <h3 style={{ color: '#ffffff', marginBottom: '16px', fontWeight: 600 }}>{activeViewSubjectSyllabus.name} - Syllabus Outline</h3>
+                  {activeViewSubjectSyllabus.syllabus_photo ? (
+                    <img 
+                      src={activeViewSubjectSyllabus.syllabus_photo} 
+                      alt={`${activeViewSubjectSyllabus.name} Syllabus`} 
+                      style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: '8px', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.5)', objectFit: 'contain' }} 
+                    />
+                  ) : (
+                    <p style={{ color: '#94a3b8' }}>No syllabus image uploaded for this subject.</p>
+                  )}
+                  <button 
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setActiveViewSubjectSyllabus(null); }} 
+                    className="btn-primary" 
+                    style={{ marginTop: '20px', padding: '8px 24px', cursor: 'pointer' }}
+                  >
+                    Close Viewer
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="glass-panel animate-fade-in" style={{ width: '100%', maxWidth: '800px', padding: '32px', display: 'flex', flexDirection: 'column', gap: '20px', maxHeight: '90vh', overflowY: 'auto', borderRadius: '24px', border: '1px solid rgba(255,255,255,0.08)' }}>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--border-color)', paddingBottom: '16px' }}>
@@ -1062,51 +1227,45 @@ const Quotations = () => {
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                          {/* Hide or mark optional for lower school classes (Primary, Middle, High School under level School) */}
-                          {!(educationLevel === 'School' && ['Primary', 'Middle School', 'High School'].includes(category)) ? (
-                            <div>
-                              <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: 600 }}>Department / Stream (Optional)</label>
-                              <select 
-                                value={department} 
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  if (val === 'CUSTOM') {
-                                    setIsCustomDept(true);
-                                    setDepartment('CUSTOM');
-                                  } else {
-                                    setIsCustomDept(false);
-                                    setDepartment(val);
-                                  }
-                                }} 
-                                className="form-input" 
-                                style={{ width: '100%' }}
-                              >
-                                <option value="General">General</option>
-                                <option value="Science">Science</option>
-                                <option value="Commerce">Commerce</option>
-                                <option value="Arts">Arts</option>
-                                <option value="Computer Science">Computer Science</option>
-                                <option value="Business Administration">Business Administration</option>
-                                <option value="Information Technology">Information Technology</option>
-                                <option value="CUSTOM">Custom...</option>
-                              </select>
-                              {isCustomDept && (
-                                <input
-                                  type="text"
-                                  placeholder="Enter custom department/stream"
-                                  value={customDeptVal}
-                                  onChange={(e) => setCustomDeptVal(e.target.value)}
-                                  className="form-input"
-                                  style={{ width: '100%', marginTop: '8px' }}
-                                />
-                              )}
-                            </div>
-                          ) : (
-                            <div>
-                              <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginBottom: '6px', fontWeight: 500 }}>Department / Stream</label>
-                              <input type="text" disabled placeholder="Not required for lower grades" className="form-input" style={{ width: '100%', opacity: 0.5, cursor: 'not-allowed' }} />
-                            </div>
-                          )}
+                          <div>
+                            <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: 600 }}>Department / Stream *</label>
+                            <select 
+                              value={department} 
+                              required
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === 'CUSTOM') {
+                                  setIsCustomDept(true);
+                                  setDepartment('CUSTOM');
+                                } else {
+                                  setIsCustomDept(false);
+                                  setDepartment(val);
+                                }
+                              }} 
+                              className="form-input" 
+                              style={{ width: '100%' }}
+                            >
+                              <option value="General">General</option>
+                              <option value="Science">Science</option>
+                              <option value="Commerce">Commerce</option>
+                              <option value="Arts">Arts</option>
+                              <option value="Computer Science">Computer Science</option>
+                              <option value="Business Administration">Business Administration</option>
+                              <option value="Information Technology">Information Technology</option>
+                              <option value="CUSTOM">Custom...</option>
+                            </select>
+                            {isCustomDept && (
+                              <input
+                                type="text"
+                                placeholder="Enter custom department/stream"
+                                value={customDeptVal}
+                                onChange={(e) => setCustomDeptVal(e.target.value)}
+                                className="form-input"
+                                style={{ width: '100%', marginTop: '8px' }}
+                                required
+                              />
+                            )}
+                          </div>
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                             <div>
                               <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: 600 }}>Academic Year *</label>
@@ -1253,41 +1412,98 @@ const Quotations = () => {
                     <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontWeight: 600 }}>Description</label>
                     <textarea rows={4} placeholder={isTraining ? "Provide training curriculum outline, modules description, and career outcomes..." : "Provide academic outline, subject overviews, and learning outcomes..."} value={description} onChange={(e) => setDescription(e.target.value)} className="form-input" style={{ width: '100%' }} />
                   </div>
+                  <div style={{ marginTop: '14px', borderTop: '1px solid var(--border-color)', paddingTop: '14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                      <label style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 600 }}>
+                        {isTraining ? 'Program Modules / Topics' : 'Course Subjects / Modules'}
+                      </label>
+                      <button 
+                        type="button" 
+                        onClick={handleAddSubjectField} 
+                        className="btn-secondary" 
+                        style={{ padding: '4px 10px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '4px' }}
+                      >
+                        + Add Subject
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {subjects.map((subj, idx) => (
+                        <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                            <input 
+                              type="text" 
+                              placeholder={isTraining ? "Module Name (e.g. React)" : "Subject Name (e.g. Mathematics)"} 
+                              value={subj.name} 
+                              onChange={(e) => handleSubjectNameChange(idx, e.target.value)} 
+                              className="form-input" 
+                              style={{ flex: 1 }} 
+                              required 
+                            />
+                            <button 
+                              type="button" 
+                              onClick={() => handleRemoveSubjectField(idx)} 
+                              className="btn-secondary" 
+                              style={{ color: 'var(--accent-danger)', border: '1px solid rgba(239, 68, 68, 0.2)', padding: '6px' }}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.78rem' }}>
+                            {!subj.syllabus_photo ? (
+                              <>
+                                <span style={{ color: 'var(--text-muted)' }}>No syllabus image uploaded</span>
+                                <label className="btn-secondary" style={{ cursor: 'pointer', padding: '4px 8px', fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                  <Upload size={12} /> Upload Syllabus
+                                  <input 
+                                    type="file" 
+                                    accept="image/*" 
+                                    style={{ display: 'none' }} 
+                                    onChange={(e) => handleSubjectSyllabusUpload(idx, e.target.files[0])} 
+                                  />
+                                </label>
+                              </>
+                            ) : (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
+                                <img 
+                                  src={subj.syllabus_photo} 
+                                  alt="Syllabus" 
+                                  style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover', border: '1px solid var(--border-color)' }} 
+                                />
+                                <span style={{ color: 'var(--accent-success)', fontWeight: 500 }}>Syllabus image uploaded</span>
+                                <div style={{ marginLeft: 'auto', display: 'flex', gap: '6px' }}>
+                                  <button 
+                                    type="button" 
+                                    onClick={(e) => { e.stopPropagation(); setActiveViewSubjectSyllabus(subj); }} 
+                                    className="btn-secondary" 
+                                    style={{ padding: '2px 8px', fontSize: '0.72rem', cursor: 'pointer' }}
+                                  >
+                                    View
+                                  </button>
+                                  <button 
+                                    type="button" 
+                                    onClick={() => handleRemoveSubjectSyllabus(idx)} 
+                                    className="btn-secondary" 
+                                    style={{ padding: '2px 8px', fontSize: '0.72rem', color: 'var(--accent-danger)' }}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                      {subjects.length === 0 && (
+                        <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center', margin: '10px 0' }}>
+                          No subjects defined yet. Click "Add Subject" above to build the curriculum.
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
-                {/* SECTION 5: Syllabus Image Upload */}
-                <div style={{ background: 'rgba(255,255,255,0.01)', padding: '20px', borderRadius: '16px', border: '1px solid var(--border-color)' }}>
-                  <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--accent-primary)', marginBottom: '16px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                    {isTraining ? 'Section 5 – Program Outline / Brochure (Optional)' : 'Section 5 – Course Syllabus (Optional)'}
-                  </h4>
-
-                  {!syllabusPhoto ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', border: '2px dashed var(--border-color)', padding: '30px', borderRadius: '12px', cursor: 'pointer', background: 'rgba(255,255,255,0.01)' }} onClick={() => document.getElementById('syllabus_file_input').click()}>
-                      <Upload size={32} style={{ color: 'var(--text-muted)', marginBottom: '10px' }} />
-                      <p style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {isTraining ? 'Click to Upload Program Outline / Brochure Image' : 'Click to Upload Syllabus / Curriculum Image'}
-                      </p>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '4px' }}>Formats: JPG, JPEG, PNG, WEBP (Max 10 MB)</span>
-                      <input id="syllabus_file_input" type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={handleImageChange} />
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '12px', border: '1px solid var(--border-color)', borderRadius: '12px', background: 'rgba(0,0,0,0.15)' }}>
-                      <div style={{ width: '60px', height: '60px', borderRadius: '8px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer' }} onClick={() => setShowSyllabusViewer(true)}>
-                        <img src={syllabusPhoto} alt="Syllabus Thumbnail" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <p style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', wordBreak: 'break-all' }}>{syllabusFileName || 'Syllabus_Curriculum.png'}</p>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Size: {syllabusFileSize || 'Unknown size'}</span>
-                      </div>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button type="button" onClick={() => setShowSyllabusViewer(true)} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '0.78rem' }}>View</button>
-                        <button type="button" onClick={() => document.getElementById('syllabus_file_input_replace').click()} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '0.78rem' }}>Replace</button>
-                        <button type="button" onClick={() => { setSyllabusPhoto(''); setSyllabusFileName(''); setSyllabusFileSize(null); }} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '0.78rem', color: 'var(--accent-danger)' }}>Remove</button>
-                        <input id="syllabus_file_input_replace" type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={handleImageChange} />
-                      </div>
-                    </div>
-                  )}
-                </div>
 
                 {/* Submit Actions */}
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', borderTop: '1px solid var(--border-color)', paddingTop: '20px', marginTop: '10px' }}>
@@ -2437,6 +2653,30 @@ const Quotations = () => {
               </div>
             </div>
 
+          </div>
+        </div>
+      )}
+      {activeViewSubjectSyllabus && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(8px)', zIndex: 200000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+          <div style={{ position: 'relative', maxWidth: '90%', maxHeight: '80%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <h3 style={{ color: '#ffffff', marginBottom: '16px', fontWeight: 600 }}>{activeViewSubjectSyllabus.name} - Syllabus Outline</h3>
+            {activeViewSubjectSyllabus.syllabus_photo ? (
+              <img 
+                src={activeViewSubjectSyllabus.syllabus_photo} 
+                alt={`${activeViewSubjectSyllabus.name} Syllabus`} 
+                style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: '8px', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.5)', objectFit: 'contain' }} 
+              />
+            ) : (
+              <p style={{ color: '#94a3b8' }}>No syllabus image uploaded for this subject.</p>
+            )}
+            <button 
+              type="button"
+              onClick={() => setActiveViewSubjectSyllabus(null)} 
+              className="btn-primary" 
+              style={{ marginTop: '20px', padding: '8px 24px', cursor: 'pointer' }}
+            >
+              Close Viewer
+            </button>
           </div>
         </div>
       )}

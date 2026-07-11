@@ -349,7 +349,10 @@ class AutomationRule(models.Model):
     TRIGGER_CHOICES = [
         ('LEAD_CREATED', 'Lead Created'),
         ('LEAD_STATUS_CHANGED', 'Lead Status Changed'),
-        ('TICKET_CREATED', 'Ticket Created'),
+        ('APPLICATION_SUBMITTED', 'Application Submitted'),
+        ('DOCUMENTS_VERIFIED', 'Documents Verified'),
+        ('ADMISSION_APPROVED', 'Admission Approved'),
+        ('STUDENT_ENROLLED', 'Student Enrolled'),
     ]
     ACTION_CHOICES = [
         ('SEND_EMAIL', 'Send Auto Email'),
@@ -464,6 +467,7 @@ class Course(models.Model):
     examinationFee = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
     otherFeeDetails = models.CharField(max_length=255, blank=True, null=True)
     otherFeeValue = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
+    subjects = models.JSONField(default=list, blank=True, null=True, help_text="List of subjects with their syllabus photo")
     
     created_at = models.DateTimeField(auto_now_add=True)
 

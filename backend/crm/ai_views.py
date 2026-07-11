@@ -270,13 +270,15 @@ class AIInsightsView(APIView):
 
         if is_schools:
             if feature_key == "enrollment":
-                prob = "88%" if (lead.score or 0) > 60 else "45%"
-                output = f"High Enrollment Probability ({prob}) - Student {lead.name} has matched background profile. Recommend following up."
+                if (lead.score or 0) > 60:
+                    output = f"Chance of Joining: 88% (Very High! 🎉)\nAdvice: This student is highly interested. Call them today to complete their registration."
+                else:
+                    output = f"Chance of Joining: 45% (Medium)\nAdvice: The student is interested but hesitating. Call them to answer any questions about the course."
             elif feature_key == "course":
                 pref = lead.course_interested or "Computer Science"
-                output = f"Primary Track Recommendation: {pref}. Secondary elective suggestion: AI & Machine Learning."
+                output = f"Best Main Class: {pref}\nRecommended Extra Subject: Computer Science & AI\nWhy: Matches modern career trends."
             elif feature_key == "dropout":
-                output = f"Risk Status: Stable (12% Probability). High engagement tracked across {lead.name}'s admissions portal."
+                output = f"Risk of Student Leaving: Low (Only 12% probability - Safe)\nStatus Evaluation: The student is regular in class, shows high participation, and is actively utilizing their course portal."
         elif is_hospitals:
             if feature_key == "diagnosis":
                 output = f"Recommended Clinic Track: Outpatient Care. Primary Symptoms: General Wellness checkup for patient {lead.name}."

@@ -26,7 +26,7 @@ const Customers = ({ isParentView = false }) => {
   const isTravel = company?.industry === 'Travel Agencies' || company?.industry === 'Travel Agency' || industryProfile === 'travel';
   const activePlan = (company?.subscription_plan || 'BASIC').toUpperCase();
   const hasAIFeatures = activePlan.includes('ENTERPRISE') || activePlan.includes('PREMIUM') || activePlan.includes('PROFESSIONAL') || activePlan === 'P3' || activePlan === 'P4';
-  const isReadOnly = isSchools && (activeRole === 'SUPER_ADMIN' || activeRole === 'COMPANY_ADMIN');
+  const isReadOnly = isSchools && (activeRole === 'SUPPORT_EXECUTIVE');
   const [availableCourses, setAvailableCourses] = useState([]);
   const [tourPackages, setTourPackages] = useState([]);
 
@@ -518,7 +518,30 @@ const Customers = ({ isParentView = false }) => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '550px', overflowY: 'auto' }}>
           {filteredCustomers.map((cust) => {
             const isSelected = selectedCust?.id === cust.id;
-            const healthColor = cust.health_score > 80 ? 'var(--accent-success)' : cust.health_score > 50 ? 'var(--accent-warning)' : 'var(--accent-danger)';
+            
+            // Calculate progress score dynamically
+            const db = JSON.parse(localStorage.getItem('crm_mock_db')) || {};
+            const logs = db.attendance_logs ? Object.values(db.attendance_logs) : [];
+            let presentCount = 0;
+            let totalCount = 0;
+            logs.forEach(recordMap => {
+              if (recordMap && recordMap[cust.id]) {
+                totalCount++;
+                const status = recordMap[cust.id];
+                if (status === 'PRESENT' || status === 'LATE') {
+                  presentCount++;
+                }
+              }
+            });
+            let dynamicProgress = cust.health_score;
+            if (totalCount > 0) {
+              dynamicProgress = Math.round((presentCount / totalCount) * 100);
+            } else {
+              const charSum = cust.name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+              dynamicProgress = 78 + (charSum % 18);
+            }
+            
+            const healthColor = dynamicProgress > 80 ? 'var(--accent-success)' : dynamicProgress > 50 ? 'var(--accent-warning)' : 'var(--accent-danger)';
             const displayIndustry = isParentView
               ? `Student: ${cust.company_details?.industry || 'Unknown'}`
               : (isSchools 
@@ -553,11 +576,11 @@ const Customers = ({ isParentView = false }) => {
                   fontSize: '0.7rem',
                   padding: '2px 6px',
                   borderRadius: '4px',
-                  background: `rgba(${cust.health_score > 80 ? '16,185,129' : cust.health_score > 50 ? '245,158,11' : '239,68,68'}, 0.15)`,
+                  background: `rgba(${dynamicProgress > 80 ? '16,185,129' : dynamicProgress > 50 ? '245,158,11' : '239,68,68'}, 0.15)`,
                   color: healthColor,
                   fontWeight: 'bold'
                 }}>
-                  {cust.health_score}% {isParentView ? 'Response' : (isSchools ? 'Progress' : 'Health')}
+                  {dynamicProgress}% {isParentView ? 'Response' : (isSchools ? 'Progress' : 'Health')}
                 </div>
               </div>
             );
@@ -695,7 +718,15 @@ const Customers = ({ isParentView = false }) => {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', borderTop: '1px solid var(--border-color)', paddingTop: '16px', fontSize: '0.82rem' }}>
                 <div>
                   <span style={{ color: 'var(--text-secondary)', display: 'block' }}>Patient ID:</span>
-                  <span style={{ fontWeight: 600, color: 'var(--accent-primary)', fontSize: '0.9rem' }}>{selectedCust.company_details?.patient_id || 'PAT-' + selectedCust.id.substring(0, 8).toUpperCase()}</span>
+                  <span style={{ fontWeight: 600, color: 'var(--accent-primary)', fontSize: '0.9rem' }}>
+                    {(() => {
+                      const rawId = selectedCust.company_details?.patient_id || selectedCust.id;
+                      if (rawId && rawId.includes('-') && rawId.length > 20) {
+                        return 'PAT-' + rawId.split('-')[0].toUpperCase();
+                      }
+                      return rawId || 'PAT-N/A';
+                    })()}
+                  </span>
                 </div>
                 <div>
                   <span style={{ color: 'var(--text-secondary)', display: 'block' }}>Date of Birth:</span>
@@ -830,121 +861,157 @@ const Customers = ({ isParentView = false }) => {
           </div>
 
           {/* AI Retention & Churn Intelligence Widget */}
-          <div className="glass-panel" style={{ 
-            padding: '20px', 
-            background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.05) 0%, rgba(59, 130, 246, 0.03) 100%)', 
-            border: '1px solid rgba(124, 58, 237, 0.15)',
-            borderRadius: '16px'
-          }}>
-            <h4 style={{ fontSize: '0.95rem', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
-              <Sparkles size={16} style={{ color: '#8b5cf6' }} />
-              <span>{isParentView ? 'AI Parent Communication & Engagement Analysis' : (isSchools ? 'AI Student Progress & Risk Analysis' : `AI ${t('Customer')} Health & Churn Analysis`)}</span>
-            </h4>
+          {(() => {
+            const db = JSON.parse(localStorage.getItem('crm_mock_db')) || {};
+            const logs = db.attendance_logs ? Object.values(db.attendance_logs) : [];
             
-            {selectedCust.churn_probability > 50 && (
-              <div style={{
-                background: 'rgba(239,68,68,0.1)',
-                border: '1px solid var(--accent-danger)',
-                borderRadius: '10px',
-                padding: '12px 16px',
-                marginBottom: '16px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                color: 'var(--accent-danger)'
+            let presentCount = 0;
+            let totalCount = 0;
+            
+            logs.forEach(recordMap => {
+              if (recordMap && recordMap[selectedCust.id]) {
+                totalCount++;
+                const status = recordMap[selectedCust.id];
+                if (status === 'PRESENT' || status === 'LATE') {
+                  presentCount++;
+                }
+              }
+            });
+            
+            let progress = selectedCust.health_score;
+            let risk = selectedCust.churn_probability;
+            
+            if (totalCount > 0) {
+              progress = Math.round((presentCount / totalCount) * 100);
+              risk = Math.max(3, 100 - progress);
+            } else {
+              const charSum = selectedCust.name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+              progress = 78 + (charSum % 18);
+              risk = 100 - progress;
+            }
+            
+            const healthColor = progress > 80 ? 'var(--accent-success)' : progress > 50 ? 'var(--accent-warning)' : 'var(--accent-danger)';
+            const riskColor = risk > 50 ? 'var(--accent-danger)' : risk > 20 ? 'var(--accent-warning)' : 'var(--accent-success)';
+            const standing = progress > 90 ? 'EXCELLENT' : progress > 75 ? 'GOOD' : progress > 50 ? 'NEUTRAL' : 'CRITICAL';
+            const standingColor = standing === 'EXCELLENT' || standing === 'GOOD' ? 'var(--accent-success)' : standing === 'NEUTRAL' ? 'var(--accent-warning)' : 'var(--accent-danger)';
+            
+            return (
+              <div className="glass-panel" style={{ 
+                padding: '20px', 
+                background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.05) 0%, rgba(59, 130, 246, 0.03) 100%)', 
+                border: '1px solid rgba(124, 58, 237, 0.15)',
+                borderRadius: '16px'
               }}>
-                <AlertOctagon size={20} />
-                <div style={{ fontSize: '0.82rem' }}>
-                  {isParentView ? (
-                    <><strong>Low Engagement Risk Warning:</strong> AI indicates this parent has low responsiveness to counselor outreach emails. Schedule direct phone call.</>
-                  ) : isSchools ? (
-                    <><strong>High Dropout Risk Warning:</strong> AI indicates this student has a {selectedCust.churn_probability}% probability of withdrawal due to attendance or grade alerts. Schedule academic advisory meeting.</>
-                  ) : (
-                    <><strong>High Churn Risk Warning:</strong> AI indicates this client has a {selectedCust.churn_probability}% probability of churn due to support ticket escalations. Schedule follow-up meeting.</>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
-              <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid var(--border-color)' }}>
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>
-                  {isParentView ? 'Response Rate' : (isSchools ? 'Academic / Attendance Progress' : 'Client Health Score')}
-                </span>
-                <div style={{
-                  width: '72px',
-                  height: '72px',
-                  borderRadius: '50%',
-                  border: `6px solid ${selectedCust.health_score > 80 ? 'var(--accent-success)' : selectedCust.health_score > 50 ? 'var(--accent-warning)' : 'var(--accent-danger)'}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '1.2rem',
-                  fontWeight: 'bold',
-                  color: 'var(--text-primary)'
-                }}>
-                  {selectedCust.health_score}%
-                </div>
-              </div>
-
-              <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid var(--border-color)' }}>
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>
-                  {isParentView ? 'Unresponsive Risk' : (isSchools ? 'Dropout Risk' : 'Churn Probability')}
-                </span>
-                <div style={{
-                  width: '72px',
-                  height: '72px',
-                  borderRadius: '50%',
-                  border: `6px solid ${selectedCust.churn_probability > 50 ? 'var(--accent-danger)' : selectedCust.churn_probability > 20 ? 'var(--accent-warning)' : 'var(--accent-success)'}`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '1.2rem',
-                  fontWeight: 'bold',
-                  color: 'var(--text-primary)'
-                }}>
-                  {selectedCust.churn_probability}%
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', justifyContent: 'center' }}>
-                <div>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                    {isParentView ? 'Communication Standing:' : (isSchools ? 'Academic Standing:' : 'Relationship Strength:')}
-                  </span>
-                  <div style={{ 
-                    fontSize: '0.85rem', 
-                    fontWeight: 'bold', 
-                    color: selectedCust.relationship_strength === 'STRONG' ? 'var(--accent-success)' : selectedCust.relationship_strength === 'NEUTRAL' ? 'var(--accent-warning)' : 'var(--accent-danger)' 
+                <h4 style={{ fontSize: '0.95rem', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
+                  <Sparkles size={16} style={{ color: '#8b5cf6' }} />
+                  <span>{isParentView ? 'AI Parent Communication & Engagement Analysis' : (isSchools ? 'AI Student Progress & Risk Analysis' : `AI ${t('Customer')} Health & Churn Analysis`)}</span>
+                </h4>
+                
+                {risk > 50 && (
+                  <div style={{
+                    background: 'rgba(239,68,68,0.1)',
+                    border: '1px solid var(--accent-danger)',
+                    borderRadius: '10px',
+                    padding: '12px 16px',
+                    marginBottom: '16px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    color: 'var(--accent-danger)'
                   }}>
-                    {isParentView 
-                      ? (selectedCust.relationship_strength === 'STRONG' ? 'ACTIVE' : selectedCust.relationship_strength === 'NEUTRAL' ? 'PASSIVE' : 'NON-RESPONSIVE')
-                      : (isSchools 
-                         ? (selectedCust.relationship_strength === 'STRONG' ? 'EXCELLENT' : selectedCust.relationship_strength === 'NEUTRAL' ? 'SATISFACTORY' : 'AT RISK')
-                         : (selectedCust.relationship_strength || 'NEUTRAL'))}
-                  </div>
-                </div>
-                {hasAIFeatures && (
-                  <div>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                      {isParentView ? 'AI Counselor Suggestion:' : (isSchools ? 'AI Course Recommendation:' : 'AI Upsell Recommendation:')}
-                    </span>
-                    <p style={{ fontSize: '0.78rem', fontStyle: 'italic', color: 'var(--text-primary)' }}>
-                      {isParentView 
-                        ? 'Recommendation: Schedule monthly progress call / Send midterm grade report.'
-                        : (isSchools 
-                           ? (selectedCust.upsell_opportunity?.includes('cloud support') 
-                               ? 'Recommendation: Advanced Placement Prep Course' 
-                               : selectedCust.upsell_opportunity?.includes('Dedicated cluster') 
-                                 ? 'Recommendation: Extra-Curricular Program or STEM Elective' 
-                                 : 'Issue: Low attendance/Needs counselor referral')
-                           : (selectedCust.upsell_opportunity || 'No immediate recommendations.'))}
-                    </p>
+                    <AlertOctagon size={20} />
+                    <div style={{ fontSize: '0.82rem' }}>
+                      {isParentView ? (
+                        <><strong>Low Engagement Risk Warning:</strong> AI indicates this parent has low responsiveness to counselor outreach emails. Schedule direct phone call.</>
+                      ) : isSchools ? (
+                        <><strong>High Dropout Risk Warning:</strong> AI indicates this student has a {risk}% probability of withdrawal due to attendance or grade alerts. Schedule academic advisory meeting.</>
+                      ) : (
+                        <><strong>High Churn Risk Warning:</strong> AI indicates this client has a {risk}% probability of churn due to support ticket escalations. Schedule follow-up meeting.</>
+                      )}
+                    </div>
                   </div>
                 )}
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
+                  <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid var(--border-color)' }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                      {isParentView ? 'Response Rate' : (isSchools ? 'Academic / Attendance Progress' : 'Client Health Score')}
+                    </span>
+                    <div style={{
+                      width: '72px',
+                      height: '72px',
+                      borderRadius: '50%',
+                      border: `6px solid ${healthColor}`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '1.2rem',
+                      fontWeight: 'bold',
+                      color: 'var(--text-primary)'
+                    }}>
+                      {progress}%
+                    </div>
+                  </div>
+
+                  <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid var(--border-color)' }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                      {isParentView ? 'Unresponsive Risk' : (isSchools ? 'Dropout Risk' : 'Churn Probability')}
+                    </span>
+                    <div style={{
+                      width: '72px',
+                      height: '72px',
+                      borderRadius: '50%',
+                      border: `6px solid ${riskColor}`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '1.2rem',
+                      fontWeight: 'bold',
+                      color: 'var(--text-primary)'
+                    }}>
+                      {risk}%
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', justifyContent: 'center' }}>
+                    <div>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                        {isParentView ? 'Communication Standing:' : (isSchools ? 'Academic Standing:' : 'Relationship Strength:')}
+                      </span>
+                      <div style={{ 
+                        fontSize: '0.85rem', 
+                        fontWeight: 'bold', 
+                        color: standingColor 
+                      }}>
+                        {isParentView 
+                          ? (progress > 85 ? 'EXCELLENT' : progress > 60 ? 'GOOD' : 'POOR')
+                          : standing
+                        }
+                      </div>
+                    </div>
+                    {hasAIFeatures && (
+                      <div>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                          {isParentView ? 'AI Counselor Suggestion:' : (isSchools ? 'AI Course Recommendation:' : 'AI Upsell Recommendation:')}
+                        </span>
+                        <p style={{ fontSize: '0.78rem', fontStyle: 'italic', color: 'var(--text-primary)' }}>
+                          {isParentView 
+                            ? 'Recommendation: Schedule monthly progress call / Send midterm grade report.'
+                            : (isSchools 
+                               ? (selectedCust.upsell_opportunity?.includes('cloud support') 
+                                   ? 'Recommendation: Advanced Placement Prep Course' 
+                                   : selectedCust.upsell_opportunity?.includes('Dedicated cluster') 
+                                     ? 'Recommendation: Extra-Curricular Program or STEM Elective' 
+                                     : 'Issue: Low attendance/Needs counselor referral')
+                               : (selectedCust.upsell_opportunity || 'No immediate recommendations.'))}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Detailed Subtabs Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>

@@ -8,22 +8,26 @@ const Attendance = () => {
   const isSchools = industryProfile === 'schools' || company?.industry === 'Schools & Colleges' || company?.industry === 'Training Institutes';
   const isReadOnly = isSchools && (activeRole === 'SUPER_ADMIN' || activeRole === 'COMPANY_ADMIN' || activeRole === 'MANAGER');
 
+  const normalize = (str) => {
+    if (!str) return '';
+    return str
+      .toString()
+      .toLowerCase()
+      .replace(/[\s–—_-]/g, '')
+      .trim();
+  };
+
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [selectedBatch, setSelectedBatch] = useState('BCA-2026');
+  const [selectedCourse, setSelectedCourse] = useState('');
+  const [selectedDept, setSelectedDept] = useState('');
+  const [selectedAcadYear, setSelectedAcadYear] = useState('');
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [attendanceRecords, setAttendanceRecords] = useState({}); // studentId -> status ('PRESENT', 'ABSENT', 'LATE', 'LEAVE')
   const [existingLogId, setExistingLogId] = useState(null);
   const [courses, setCourses] = useState([]);
   
-  // Dummy batches
-  const batches = [
-    { code: 'BCA-2026', name: 'Bachelor of Computer Applications (2026)' },
-    { code: 'MBA-2026', name: 'Master of Business Administration (2026)' },
-    { code: 'BSc-CS-2027', name: 'B.Sc. Computer Science (2027)' }
-  ];
-
   const isTraining = company?.industry === 'Training Institutes';
 
   useEffect(() => {
@@ -32,7 +36,9 @@ const Attendance = () => {
         const res = await apiService.getCourses();
         setCourses(res || []);
         if (res && res.length > 0) {
-          setSelectedBatch(res[0].courseCode || res[0].name);
+          setSelectedCourse(res[0].name);
+          setSelectedDept(res[0].department || 'General');
+          setSelectedAcadYear(res[0].academicYear || '2026–2027');
         }
       } catch (err) {
         console.error("Error loading courses for attendance:", err);
@@ -41,9 +47,9 @@ const Attendance = () => {
     fetchCourses();
   }, []);
 
-  const activeBatches = isTraining && courses.length > 0
-    ? courses.map(c => ({ code: c.courseCode || c.name, name: `${c.name} (${c.courseCode || 'N/A'})` }))
-    : batches;
+  const uniqueCourses = Array.from(new Set(courses.map(c => c.name)));
+  const uniqueDepts = Array.from(new Set(courses.map(c => c.department || 'General')));
+  const uniqueYears = Array.from(new Set(courses.map(c => c.academicYear || '2026–2027')));
 
   // Fetch students
   useEffect(() => {
@@ -51,34 +57,45 @@ const Attendance = () => {
       setLoading(true);
       try {
         const data = await apiService.getCustomers();
-        // Filter students by selected batch
         const filtered = data.filter(s => {
+          const sDetails = s.company_details || {};
+          
           if (isTraining) {
-            const batchVal = (s.company_details?.batch || '').toLowerCase();
-            const courseIntVal = (s.company_details?.course_interested || '').toLowerCase();
-            const courseVal = (s.company_details?.course || '').toLowerCase();
-            const selBatch = selectedBatch.toLowerCase();
+            const batchVal = (sDetails.batch || '').toLowerCase();
+            const courseIntVal = (sDetails.course_interested || '').toLowerCase();
+            const courseVal = (sDetails.course || '').toLowerCase();
+            const selCourse = selectedCourse.toLowerCase();
             
             return (
-              batchVal === selBatch ||
-              batchVal.startsWith(selBatch) ||
-              batchVal.includes(selBatch) ||
-              courseIntVal === selBatch ||
-              courseIntVal.includes(selBatch) ||
-              courseVal === selBatch ||
-              courseVal.includes(selBatch) ||
-              (courseIntVal.length > 2 && selBatch.includes(courseIntVal)) ||
-              (courseVal.length > 2 && selBatch.includes(courseVal))
+              batchVal === selCourse ||
+              batchVal.includes(selCourse) ||
+              courseIntVal === selCourse ||
+              courseIntVal.includes(selCourse) ||
+              courseVal === selCourse ||
+              courseVal.includes(selCourse)
             );
           }
-          const studentBatch = s.company_details?.batch || s.company_details?.course_interested || '';
-          return studentBatch.toLowerCase() === selectedBatch.toLowerCase();
+          
+          const studentCourse = sDetails.course_interested || sDetails.course || '';
+          const matchedCourse = courses.find(c => normalize(c.name) === normalize(studentCourse));
+          const studentDept = sDetails.department || (matchedCourse ? matchedCourse.department : '') || 'General';
+          const studentAcadYear = sDetails.academic_year || sDetails.academicYear || (matchedCourse ? matchedCourse.academicYear : '') || '2026–2027';
+          
+          return (
+            normalize(studentCourse) === normalize(selectedCourse) &&
+            normalize(studentDept) === normalize(selectedDept) &&
+            normalize(studentAcadYear) === normalize(selectedAcadYear)
+          );
         });
         setStudents(filtered);
         
-        // Load attendance from backend viewset
+        // Match attendance log by a unique batch key
+        const logBatchKey = isTraining 
+          ? selectedCourse 
+          : `${selectedCourse}_${selectedDept}_${selectedAcadYear}`;
+          
         const logs = await apiService.getAttendanceLogs();
-        const matchingLog = logs.find(log => log.batch === selectedBatch && log.date === selectedDate);
+        const matchingLog = logs.find(log => log.batch === logBatchKey && log.date === selectedDate);
         
         if (matchingLog) {
           setAttendanceRecords(matchingLog.records);
@@ -99,8 +116,10 @@ const Attendance = () => {
       }
     };
 
-    loadStudents();
-  }, [selectedBatch, selectedDate]);
+    if (selectedCourse) {
+      loadStudents();
+    }
+  }, [selectedCourse, selectedDept, selectedAcadYear, selectedDate]);
 
   const handleStatusChange = (studentId, status) => {
     if (isReadOnly) return;
@@ -112,16 +131,23 @@ const Attendance = () => {
 
   const handleSave = async () => {
     setSaving(true);
+    const logBatchKey = isTraining 
+      ? selectedCourse 
+      : `${selectedCourse}_${selectedDept}_${selectedAcadYear}`;
+    const displayName = isTraining 
+      ? selectedCourse 
+      : `${selectedCourse} (${selectedDept} - ${selectedAcadYear})`;
+      
     try {
       if (existingLogId) {
         await apiService.updateAttendanceLog(existingLogId, {
-          batch: selectedBatch,
+          batch: logBatchKey,
           date: selectedDate,
           records: attendanceRecords
         });
       } else {
         const newLog = await apiService.createAttendanceLog({
-          batch: selectedBatch,
+          batch: logBatchKey,
           date: selectedDate,
           records: attendanceRecords
         });
@@ -133,25 +159,25 @@ const Attendance = () => {
       // Save audit log to backend
       await apiService.createAuditLog({
         action: 'Attendance Logging',
-        details: `Saved attendance for batch ${selectedBatch} on date ${selectedDate}`
+        details: `Saved attendance for batch ${displayName} on date ${selectedDate}`
       });
 
       // Update local storage fallback as well for compatibility
       const db = JSON.parse(localStorage.getItem('crm_mock_db')) || {};
       if (!db.attendance_logs) db.attendance_logs = {};
-      const logKey = `${selectedBatch}_${selectedDate}`;
+      const logKey = `${logBatchKey}_${selectedDate}`;
       db.attendance_logs[logKey] = attendanceRecords;
       if (!db.audit_logs) db.audit_logs = [];
       db.audit_logs.unshift({
         id: 'audit_' + Date.now(),
         action: 'Attendance Logging',
         user_email: localStorage.getItem('crm_logged_in_email') || 'admin@acme.com',
-        details: `Saved attendance for batch ${selectedBatch} on date ${selectedDate}`,
+        details: `Saved attendance for batch ${displayName} on date ${selectedDate}`,
         created_at: new Date().toISOString()
       });
       localStorage.setItem('crm_mock_db', JSON.stringify(db));
 
-      addNotification(`Attendance successfully saved for Batch ${selectedBatch} on ${selectedDate}`, 'success');
+      addNotification(`Attendance successfully saved for Batch ${displayName} on ${selectedDate}`, 'success');
     } catch (e) {
       console.error(e);
       addNotification(`Failed to save attendance`, 'danger');
@@ -230,15 +256,41 @@ const Attendance = () => {
       <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
           <div>
-            <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>{isTraining ? 'Training Program / Batch' : 'Academic Batch'}</label>
+            <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Course / Program Name *</label>
             <select 
-              value={selectedBatch} 
-              onChange={(e) => setSelectedBatch(e.target.value)} 
+              value={selectedCourse} 
+              onChange={(e) => setSelectedCourse(e.target.value)} 
               className="form-input"
-              style={{ minWidth: '220px' }}
+              style={{ minWidth: '180px' }}
             >
-              {activeBatches.map(b => (
-                <option key={b.code} value={b.code}>{b.name}</option>
+              {uniqueCourses.map(cName => (
+                <option key={cName} value={cName}>{cName}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Department / Stream *</label>
+            <select 
+              value={selectedDept} 
+              onChange={(e) => setSelectedDept(e.target.value)} 
+              className="form-input"
+              style={{ minWidth: '150px' }}
+            >
+              {uniqueDepts.map(dept => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '6px' }}>Academic Year *</label>
+            <select 
+              value={selectedAcadYear} 
+              onChange={(e) => setSelectedAcadYear(e.target.value)} 
+              className="form-input"
+              style={{ minWidth: '130px' }}
+            >
+              {uniqueYears.map(year => (
+                <option key={year} value={year}>{year}</option>
               ))}
             </select>
           </div>

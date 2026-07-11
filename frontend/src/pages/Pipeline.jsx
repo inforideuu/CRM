@@ -24,9 +24,10 @@ const Pipeline = () => {
 
   const isSchools = industryProfile === 'schools' || company?.industry === 'Schools & Colleges' || company?.industry === 'Training Institutes';
   const isRealEstate = company?.industry === 'Real Estate';
-  const isReadOnly = !planFeatures.automation || (isRealEstate
-    ? (activeRole !== 'MANAGER' && activeRole !== 'SALES_EXECUTIVE' && activeRole !== 'COMPANY_ADMIN' && activeRole !== 'SUPER_ADMIN')
-    : (isSchools && (activeRole === 'SUPER_ADMIN' || activeRole === 'COMPANY_ADMIN' || activeRole === 'MANAGER')));
+  const isReadOnly = (activeRole !== 'SUPER_ADMIN' && activeRole !== 'COMPANY_ADMIN') && (
+    !planFeatures.automation || (isRealEstate
+      ? (activeRole !== 'MANAGER' && activeRole !== 'SALES_EXECUTIVE' && activeRole !== 'COMPANY_ADMIN' && activeRole !== 'SUPER_ADMIN')
+      : (isSchools && (activeRole === 'SUPPORT_EXECUTIVE' || activeRole === 'SALES_EXECUTIVE'))));
 
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -242,7 +243,7 @@ const Pipeline = () => {
   }
 
   // Count batch / enrollment details
-  const totalEnrols = leads.filter(l => l.status === 'ENROLLED' || l.status === 'CONFIRMED').length;
+  const totalEnrols = leads.filter(l => l.status === 'ENROLLED' || l.status === 'CONFIRMED' || l.status === 'WON').length;
   const activeBatchesCount = Array.from(new Set(leads.map(l => l.course_interested || l.course).filter(Boolean))).length;
 
   return (
@@ -317,7 +318,7 @@ const Pipeline = () => {
                 return status === 'CONFIRMED' || status === 'ADMISSION_APPROVED' || status === 'STUDENT_CREATED';
               }
               if (key === 'ENROLLED') {
-                return status === 'ENROLLED' || status === 'BATCH_ASSIGNED';
+                return status === 'ENROLLED' || status === 'BATCH_ASSIGNED' || status === 'WON';
               }
               return status === key;
             } else {

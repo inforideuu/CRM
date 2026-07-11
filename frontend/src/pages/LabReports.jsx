@@ -187,7 +187,13 @@ const LabReports = () => {
     const testRequestID = report.test_request_id || 'LAB-N/A';
     const reportDate = new Date().toLocaleDateString();
     const patientName = patObj.name;
-    const patientID = patObj.id || 'N/A';
+    const patientID = (() => {
+      const rawId = patObj.company_details?.patient_id || patObj.id || '';
+      if (rawId && rawId.includes('-') && rawId.length > 20) {
+        return 'PAT-' + rawId.split('-')[0].toUpperCase();
+      }
+      return rawId || 'PAT-N/A';
+    })();
     const sampleDate = report.sample_collection_date || 'Awaiting';
     const docName = docObj.name;
     const testName = report.test_name;

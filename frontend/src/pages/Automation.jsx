@@ -85,6 +85,8 @@ const Automation = () => {
   const [conditionValue, setConditionValue] = useState('QUALIFIED');
   const [actionType, setActionType] = useState('SEND_EMAIL');
   const [taskTitle, setTaskTitle] = useState('Contact Qualified Lead');
+  const [emailSubject, setEmailSubject] = useState('Welcome to our Institution!');
+  const [emailContent, setEmailContent] = useState('Dear Student, thank you for your application. We are reviewing your details.');
 
   // AI Rule State
   const [aiRuleText, setAiRuleText] = useState('');
@@ -159,7 +161,11 @@ const Automation = () => {
         condition_field: eventTrigger === 'LEAD_STATUS_CHANGED' ? conditionField : '',
         condition_value: eventTrigger === 'LEAD_STATUS_CHANGED' ? conditionValue : '',
         action_type: actionType,
-        action_payload: actionType === 'CREATE_TASK' ? { task_title: taskTitle, due_in_days: 2 } : { subject: 'Auto Notice', content: 'Auto notification message.' }
+        action_payload: actionType === 'CREATE_TASK' 
+          ? { task_title: taskTitle, due_in_days: 2 } 
+          : actionType === 'SEND_EMAIL'
+            ? { subject: emailSubject, content: emailContent }
+            : {}
       };
 
       const newRule = await apiService.createAutomationRule(payload);
@@ -238,7 +244,10 @@ const Automation = () => {
                 <select value={eventTrigger} onChange={(e) => setEventTrigger(e.target.value)} className="form-input">
                   <option value="LEAD_CREATED">{t('Lead')} is Created</option>
                   <option value="LEAD_STATUS_CHANGED">{t('Lead')} Status is Changed</option>
-                  <option value="TICKET_CREATED">Support Ticket is Opened</option>
+                  <option value="APPLICATION_SUBMITTED">Application Submitted</option>
+                  <option value="DOCUMENTS_VERIFIED">Documents Verified</option>
+                  <option value="ADMISSION_APPROVED">Admission Approved</option>
+                  <option value="STUDENT_ENROLLED">Student Enrolled</option>
                 </select>
               </div>
 
@@ -280,6 +289,19 @@ const Automation = () => {
               </div>
             )}
 
+            {actionType === 'SEND_EMAIL' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div>
+                  <label style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>Email Subject</label>
+                  <input type="text" required value={emailSubject} onChange={(e) => setEmailSubject(e.target.value)} className="form-input" style={{ width: '100%' }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>Email Body / Message Content</label>
+                  <textarea rows={4} required value={emailContent} onChange={(e) => setEmailContent(e.target.value)} className="form-input" style={{ width: '100%' }} />
+                </div>
+              </div>
+            )}
+
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button type="button" onClick={() => setShowAddForm(false)} className="btn-secondary">Cancel</button>
               <button type="submit" className="btn-primary">Register Rule</button>
@@ -288,50 +310,7 @@ const Automation = () => {
         </div>
       )}
 
-      {/* AI Natural Language workflow compiler card */}
-      <div className="glass-panel" style={{ 
-        padding: '24px', 
-        background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.05) 0%, rgba(59, 130, 246, 0.02) 100%)', 
-        border: '1px solid rgba(124, 58, 237, 0.15)',
-        borderRadius: '16px'
-      }}>
-        <h3 style={{ fontSize: '1.05rem', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
-          <Sparkles size={18} style={{ color: '#8b5cf6' }} />
-          <span>AI Natural Language Trigger Compiler</span>
-        </h3>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', marginBottom: '16px' }}>
-          Describe your business logic workflow in plain English. AI will compile this instruction, construct the database trigger rules, and register it directly.
-        </p>
 
-        <form onSubmit={handleAICompile} style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <input 
-            type="text"
-            required
-            value={aiRuleText}
-            onChange={(e) => setAiRuleText(e.target.value)}
-            placeholder="e.g. When a new lead is created with a score above 80, assign to sales executive"
-            className="form-input"
-            style={{ flex: 1 }}
-            disabled={aiCompiling}
-          />
-          <button 
-            type="submit" 
-            className="btn-primary"
-            style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '6px', 
-              background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
-              border: 'none',
-              opacity: aiCompiling || !aiRuleText.trim() ? 0.7 : 1
-            }}
-            disabled={aiCompiling || !aiRuleText.trim()}
-          >
-            {aiCompiling ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-            <span>Compile Rule</span>
-          </button>
-        </form>
-      </div>
 
       {/* Rules Dashboard List */}
       <div className="glass-panel" style={{ padding: '20px' }}>

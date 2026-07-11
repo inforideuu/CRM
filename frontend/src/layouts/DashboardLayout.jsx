@@ -311,7 +311,8 @@ const DashboardLayout = ({ children }) => {
         'COMPANY_ADMIN': 'Institute Director',
         'MANAGER': 'Training Manager',
         'SALES_EXECUTIVE': 'Training Counselor',
-        'SUPPORT_EXECUTIVE': 'Student Co-ordinator'
+        'SUPPORT_EXECUTIVE': 'Student Co-ordinator',
+        'DOCTOR': 'Trainer'
       };
       return mapping[role] || role.replace('_', ' ');
     }

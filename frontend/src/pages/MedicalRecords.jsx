@@ -187,7 +187,28 @@ const MedicalRecords = () => {
 
                 <div style={{ background: 'rgba(255,255,255,0.01)', padding: '12px', borderRadius: '10px' }}>
                   <span style={{ fontWeight: 600, color: 'var(--text-secondary)', display: 'block', fontSize: '0.75rem', marginBottom: '6px', textTransform: 'uppercase' }}>Prescription</span>
-                  <p style={{ margin: 0, color: '#10b981', fontWeight: 500 }}>{rec.prescribed_medicines || 'No medications prescribed'}</p>
+                  <div style={{ margin: 0, color: '#10b981', fontWeight: 500 }}>
+                    {(() => {
+                      if (!rec.prescribed_medicines) return 'No medications prescribed';
+                      try {
+                        const parsed = JSON.parse(rec.prescribed_medicines);
+                        if (Array.isArray(parsed)) {
+                          return (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.8rem', marginTop: '4px' }}>
+                              {parsed.map((m, idx) => (
+                                <div key={idx} style={{ background: 'rgba(16,185,129,0.06)', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(16,185,129,0.15)' }}>
+                                  <strong>💊 {m.name}</strong> - {m.dosage || 'N/A'} ({m.frequency || 'N/A'} for {m.duration || 'N/A'} - <span style={{ fontStyle: 'italic' }}>{m.foodRelation || 'N/A'}</span>)
+                                </div>
+                              ))}
+                            </div>
+                          );
+                        }
+                      } catch (e) {
+                        // Fallback to text rendering
+                      }
+                      return <span>{rec.prescribed_medicines}</span>;
+                    })()}
+                  </div>
                 </div>
 
                 <div style={{ background: 'rgba(255,255,255,0.01)', padding: '12px', borderRadius: '10px' }}>
